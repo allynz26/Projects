@@ -1,0 +1,1184 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Morning Storage Report</title><style>
+:root{color-scheme:light;
+--bg:#fff5e3;--card:#fffdf9;--fg:#2d2a27;--muted:#73716f;--faint:#9e9b98;--border:#e7e3dc;--grid:#ebe6de;--chip:#f3eee6;
+--accent:#ff7023;--accent-d:#d55d1d;
+--h0:#f1ebe2;--h1:#fde0c8;--h2:#fbc29b;--h3:#f89a62;--h4:#ef7430;--h5:#c9561c;--h6:#8f3a12;--idle:#e4ddd2;
+--good:#0aac23;--warning:#fbb315;--serious:#f18a59;--critical:#dc3c3d;
+--c-san:#bd673d;--c-queue:#ff7023;--c-service:#5a6359;--c-qos:#da4d72;--l-read:#5a6359;--l-write:#ff7023;
+--radius:8px;--radius-sm:4px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+--bg:#1c1a18;--card:#262320;--fg:#f3ede4;--muted:#b3aca3;--faint:#8a847d;--border:#3a3531;--grid:#36312d;--chip:#312d29;
+--accent:#ff8a45;--accent-d:#ff8a45;
+--h0:#33302c;--h1:#4d3324;--h2:#74401f;--h3:#a8501e;--h4:#db6a2a;--h5:#f39a5f;--h6:#fccba3;--idle:#2c2926;
+--c-san:#d98a5f;--c-queue:#ff8a45;--c-service:#8fa596;--c-qos:#e26d8f;--l-read:#8fa596;--l-write:#ff8a45}}
+:root[data-theme="dark"]{color-scheme:dark;
+--bg:#1c1a18;--card:#262320;--fg:#f3ede4;--muted:#b3aca3;--faint:#8a847d;--border:#3a3531;--grid:#36312d;--chip:#312d29;
+--accent:#ff8a45;--accent-d:#ff8a45;
+--h0:#33302c;--h1:#4d3324;--h2:#74401f;--h3:#a8501e;--h4:#db6a2a;--h5:#f39a5f;--h6:#fccba3;--idle:#2c2926;
+--c-san:#d98a5f;--c-queue:#ff8a45;--c-service:#8fa596;--c-qos:#e26d8f;--l-read:#8fa596;--l-write:#ff8a45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 'PureSans','Familjen Grotesk','Inter',system-ui,-apple-system,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+h1{font-size:24px;margin:0;font-weight:600;letter-spacing:-.01em}
+h2{font-size:16px;margin:0;font-weight:600}
+h3{font-size:14px;margin:0 0 4px;font-weight:600}
+.meta{color:var(--muted);font-size:12.5px}
+.sub{color:var(--muted);font-size:12.5px;margin:2px 0 12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;background:var(--chip);color:var(--fg)}
+.pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.sim{background:var(--fg);color:var(--bg)}
+#live.stale{outline:1px solid var(--critical)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi,.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
+.kpi{padding:12px 14px}
+.kpi .v{font-size:26px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:14px;font-weight:500;color:var(--muted)}
+.kpi .l{font-size:12.5px;color:var(--muted)}
+.kpi.alert{border-left:3px solid var(--accent)}
+.card{padding:14px 16px;margin-bottom:16px;min-width:0}
+.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;align-items:start}
+.grid2>.card{margin-bottom:0}
+.stack{display:grid;gap:16px;margin-bottom:16px}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--muted);font-size:10px;font-family:inherit}
+svg .lbl{fill:var(--fg);font-size:11px}
+svg .lbl-b{fill:var(--fg);font-size:11px;font-weight:600}
+.h0{fill:var(--h0)}.h1{fill:var(--h1)}.h2{fill:var(--h2)}.h3{fill:var(--h3)}.h4{fill:var(--h4)}.h5{fill:var(--h5)}.h6{fill:var(--h6)}
+.idle{fill:url(#idle)}
+.flag{fill:none;stroke:var(--fg);stroke-width:2}
+.win{fill:var(--accent);opacity:.55}
+.gl{stroke:var(--grid)}
+.cell:hover{stroke:var(--fg);stroke-width:1.5}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:11.5px;color:var(--muted);margin-top:8px}
+.ramp{display:inline-flex;align-items:center;gap:2px}
+.ramp span{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.ramp b{display:block;width:30px;height:10px;border-radius:2px}
+.sw{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.sw.idle{background:repeating-linear-gradient(135deg,var(--idle) 0 2px,var(--card) 2px 4px)}
+.sw.flagged{border:2px solid var(--fg)}
+.event{border-left:3px solid var(--accent)}
+.event-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-top:10px}
+.event-body.drill{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.cause{margin:8px 0 0;padding:8px 10px;background:var(--chip);border-radius:var(--radius-sm)}
+.cause b{display:block}
+.cause .act{margin-top:3px;color:var(--muted)}
+.bar{display:flex;gap:2px;height:10px;margin:6px 0 4px}
+.bar span{display:block;height:100%;border-radius:2px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border);padding:4px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--grid);padding:4px 6px;font-variant-numeric:tabular-nums;vertical-align:middle}
+.scroll{overflow-x:auto}
+.st{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px}
+.st i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;color:#fff}
+.st.good i{background:var(--good)}.st.warning i{background:var(--warning);color:#0b0b0b}.st.serious i{background:var(--serious);color:#0b0b0b}.st.critical i{background:var(--critical)}
+.st.none{color:var(--faint)}
+.meter{display:flex;align-items:center;gap:8px;min-width:140px}
+.meter .track{flex:1;height:8px;background:var(--chip);border-radius:4px;overflow:hidden}
+.meter .fill{height:100%;background:var(--accent);border-radius:4px}
+.meter .fill.hot{background:var(--critical)}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--muted);font-size:12px}
+.err{color:var(--critical)}
+.note{color:var(--muted);font-size:12px;margin-top:24px;border-top:1px solid var(--border);padding-top:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{height:36px;width:auto;max-width:180px;object-fit:contain}
+.org{font-size:12.5px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--fg);color:var(--bg);padding:6px 8px;border-radius:var(--radius-sm);font-size:12px;line-height:1.35;max-width:260px;display:none;white-space:pre-line}
+@media (forced-colors:active){.cell{stroke:CanvasText}}
+</style></head><body><svg width='0' height='0' style='position:absolute' aria-hidden='true'><defs><pattern id='idle' width='4' height='4' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><rect width='4' height='4' fill='var(--card)'/><rect width='2' height='4' fill='var(--idle)'/></pattern></defs></svg><div class='wrap'><p><span class='pill sim'>Example on real lab data, week of Dec 10 to 17 2026 (names changed)</span></p><header><div class='brand'><div><h1>Morning storage report</h1><div class='meta'>Night of Wed 18:00 to Thu 07:00 (America/Los_Angeles) · 4 of 4 arrays read · generated 2026-12-17 07:15</div></div></div><div><span class='pill'><i style='background:var(--good)'></i>Quiet night</span></div></header><div class='kpis'><div class='kpi'><div class='v'>0</div><div class='l'>latency events overnight</div></div><div class='kpi'><div class='v'>1.2<small>× usual</small></div><div class='l'>worst half hour · lab-fa-02 at 21:00</div></div><div class='kpi alert'><div class='v'>28<small> / 31</small></div><div class='l'>connected hosts without redundant paths</div></div><div class='kpi alert'><div class='v'>2</div><div class='l'>open critical alerts · 4 open in total</div></div></div><div class='card'><div class='card-head'><h2>Fleet heat map · latency against usual</h2><span class='meta'>last night, 30-minute cells</span></div><div class='sub'>Each cell is colored by how far latency sat from that array's usual level for the same hours on previous nights. Hover a cell for the numbers. The bar above the grid marks your backup windows.</div><div class="scroll"><svg viewBox="0 0 998 142" style="max-width:998px;min-width:560px" role="img" aria-label="heat map"><text x="110.0" y="12">18:00</text><text x="246.0" y="12">20:00</text><text x="382.0" y="12">22:00</text><text x="518.0" y="12">00:00</text><text x="654.0" y="12">02:00</text><text x="790.0" y="12">04:00</text><text x="926.0" y="12">06:00</text><rect class="win" x="382" y="17" width="406" height="4" rx="2" data-tip="nightly backups: 22:00 to 04:00"/><text class="lbl" x="0" y="44.0">lab-fa-01</text><rect class="cell h0" x="110" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 18:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,614 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="144" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 18:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,588 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="178" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 19:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,612 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="212" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 19:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,631 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="246" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 20:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,626 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="280" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 20:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,572 IOPS · 17 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="314" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 21:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,589 IOPS · 18 MB/s
+0.9× usual (0.06 ms)"/><rect class="cell h0" x="348" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 21:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,616 IOPS · 18 MB/s
+0.9× usual (0.06 ms)"/><rect class="cell h0" x="382" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 22:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,583 IOPS · 18 MB/s
+0.9× usual (0.06 ms)"/><rect class="cell h0" x="416" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 22:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,603 IOPS · 18 MB/s
+0.9× usual (0.06 ms)"/><rect class="cell h0" x="450" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 23:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,629 IOPS · 18 MB/s
+0.9× usual (0.06 ms)"/><rect class="cell h0" x="484" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Wed Dec 16 23:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,646 IOPS · 18 MB/s
+0.9× usual (0.06 ms)"/><rect class="cell h0" x="518" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 00:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,616 IOPS · 18 MB/s
+0.9× usual (0.06 ms)"/><rect class="cell h0" x="552" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 00:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,579 IOPS · 17 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="586" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 01:00
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,460 IOPS · 17 MB/s
+1.1× usual (0.06 ms)"/><rect class="cell h0" x="620" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 01:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,612 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="654" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 02:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,604 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="688" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 02:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,582 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="722" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 03:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,542 IOPS · 17 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="756" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 03:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,551 IOPS · 17 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="790" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 04:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,552 IOPS · 17 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="824" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 04:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,469 IOPS · 17 MB/s
+1.1× usual (0.06 ms)"/><rect class="cell h0" x="858" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 05:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,550 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="892" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 05:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,535 IOPS · 17 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="926" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 06:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,548 IOPS · 18 MB/s
+1.0× usual (0.06 ms)"/><rect class="cell h0" x="960" y="26" width="32" height="26" rx="2" data-tip="lab-fa-01  Thu Dec 17 06:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,550 IOPS · 17 MB/s
+1.0× usual (0.06 ms)"/><text class="lbl" x="0" y="72.0">lab-fa-02</text><rect class="cell h0" x="110" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 18:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="144" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 18:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+384 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="178" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 19:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+384 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="212" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 19:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="246" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 20:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="280" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 20:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="314" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 21:00
+latency 0.13 ms (read 0.08 ms, write 0.30 ms)
+385 IOPS · 2 MB/s
+1.2× usual (0.11 ms)"/><rect class="cell h0" x="348" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 21:30
+latency 0.12 ms (read 0.07 ms, write 0.28 ms)
+384 IOPS · 2 MB/s
+1.1× usual (0.11 ms)"/><rect class="cell h0" x="382" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 22:00
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+385 IOPS · 2 MB/s
+1.1× usual (0.11 ms)"/><rect class="cell h0" x="416" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 22:30
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="450" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 23:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+384 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="484" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Wed Dec 16 23:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+386 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="518" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 00:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+384 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="552" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 00:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="586" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 01:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+384 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="620" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 01:30
+latency 0.13 ms (read 0.08 ms, write 0.30 ms)
+385 IOPS · 2 MB/s
+1.2× usual (0.11 ms)"/><rect class="cell h0" x="654" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 02:00
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+386 IOPS · 2 MB/s
+1.1× usual (0.11 ms)"/><rect class="cell h0" x="688" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 02:30
+latency 0.11 ms (read 0.07 ms, write 0.27 ms)
+385 IOPS · 2 MB/s
+1.1× usual (0.11 ms)"/><rect class="cell h0" x="722" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 03:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+384 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="756" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 03:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="790" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 04:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="824" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 04:30
+latency 0.10 ms (read 0.06 ms, write 0.23 ms)
+384 IOPS · 2 MB/s
+0.9× usual (0.11 ms)"/><rect class="cell h0" x="858" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 05:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+0.9× usual (0.11 ms)"/><rect class="cell h0" x="892" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 05:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><rect class="cell h0" x="926" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 06:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+0.9× usual (0.11 ms)"/><rect class="cell h0" x="960" y="54" width="32" height="26" rx="2" data-tip="lab-fa-02  Thu Dec 17 06:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s
+1.0× usual (0.11 ms)"/><text class="lbl" x="0" y="100.0">lab-fa-03</text><rect class="cell idle" x="110" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 18:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="144" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 18:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="178" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 19:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="212" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 19:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="246" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 20:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="280" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 20:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="314" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 21:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="348" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 21:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="382" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 22:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="416" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 22:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="450" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 23:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="484" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Wed Dec 16 23:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="518" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 00:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="552" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 00:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 50 B/s
+idle"/><rect class="cell idle" x="586" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 01:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 46 B/s
+idle"/><rect class="cell idle" x="620" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 01:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="654" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 02:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="688" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 02:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="722" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 03:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="756" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 03:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="790" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 04:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="824" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 04:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="858" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 05:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="892" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 05:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="926" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 06:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><rect class="cell idle" x="960" y="82" width="32" height="26" rx="2" data-tip="lab-fa-03  Thu Dec 17 06:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 69 B/s
+idle"/><text class="lbl" x="0" y="128.0">lab-fa-04</text><rect class="cell idle" x="110" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 18:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="144" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 18:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="178" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 19:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="212" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 19:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="246" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 20:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="280" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 20:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 46 B/s
+idle"/><rect class="cell idle" x="314" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 21:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 439 B/s
+idle"/><rect class="cell idle" x="348" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 21:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 168 B/s
+idle"/><rect class="cell idle" x="382" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 22:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="416" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 22:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="450" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 23:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="484" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Wed Dec 16 23:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="518" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 00:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="552" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 00:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="586" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 01:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="620" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 01:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="654" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 02:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="688" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 02:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="722" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 03:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="756" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 03:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="790" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 04:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="824" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 04:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="858" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 05:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="892" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 05:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="926" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 06:00
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/><rect class="cell idle" x="960" y="110" width="32" height="26" rx="2" data-tip="lab-fa-04  Thu Dec 17 06:30
+latency 0.00 ms (read 0.00 ms, write 0.00 ms)
+0 IOPS · 0 B/s
+idle"/></svg></div><div class='legend'><span class='ramp' aria-label='color scale'><span><b style='background:var(--h0)'></b>usual</span><span><b style='background:var(--h1)'></b>1.25×</span><span><b style='background:var(--h2)'></b>1.5×</span><span><b style='background:var(--h3)'></b>2×</span><span><b style='background:var(--h4)'></b>3×</span><span><b style='background:var(--h5)'></b>5×</span><span><b style='background:var(--h6)'></b>10×+</span></span><span>× the array&#x27;s usual latency</span><span><span class='sw idle'></span>idle</span><span><span class='sw flagged'></span>flagged spike</span><span><span class='sw' style='background:var(--accent);opacity:.55;height:4px'></span>backup window</span></div><details><summary>Show as table</summary><div class='scroll'><table><tr><th></th><th>18:00</th><th>18:30</th><th>19:00</th><th>19:30</th><th>20:00</th><th>20:30</th><th>21:00</th><th>21:30</th><th>22:00</th><th>22:30</th><th>23:00</th><th>23:30</th><th>00:00</th><th>00:30</th><th>01:00</th><th>01:30</th><th>02:00</th><th>02:30</th><th>03:00</th><th>03:30</th><th>04:00</th><th>04:30</th><th>05:00</th><th>05:30</th><th>06:00</th><th>06:30</th></tr><tr><th>lab-fa-01</th><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>0.9×</td><td>0.9×</td><td>0.9×</td><td>0.9×</td><td>0.9×</td><td>0.9×</td><td>0.9×</td><td>1.0×</td><td>1.1×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.1×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td></tr><tr><th>lab-fa-02</th><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.2×</td><td>1.1×</td><td>1.1×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>1.2×</td><td>1.1×</td><td>1.1×</td><td>1.0×</td><td>1.0×</td><td>1.0×</td><td>0.9×</td><td>0.9×</td><td>1.0×</td><td>0.9×</td><td>1.0×</td></tr><tr><th>lab-fa-03</th><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td></tr><tr><th>lab-fa-04</th><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td><td>idle</td></tr></table></div></details></div><div class='card'><h2>No latency spikes overnight</h2><div class='sub' style='margin-bottom:0'>A spike means latency above the larger of 1 ms, 2× the usual level, or well outside the usual spread, while the array was doing at least 50 IOPS.</div></div><div class='card'><div class='card-head'><h2>Night over night</h2><span class='meta'>same hours, last 7 nights, in ms</span></div><div class='sub'>Latency for the same hours on each night. A spike that lines up night after night is a schedule, not an accident, and because it repeats it also raises the usual level, so look here rather than at the ratio alone.</div><div class='grid2' style='gap:20px'><div><h3>lab-fa-01</h3><div class="scroll"><svg viewBox="0 0 498 170" style="max-width:498px;min-width:498px" role="img" aria-label="heat map"><text x="78.0" y="12">18:00</text><text x="142.0" y="12">20:00</text><text x="206.0" y="12">22:00</text><text x="270.0" y="12">00:00</text><text x="334.0" y="12">02:00</text><text x="398.0" y="12">04:00</text><text x="462.0" y="12">06:00</text><rect class="win" x="206" y="17" width="190" height="4" rx="2" data-tip="nightly backups: 22:00 to 04:00"/><text class="lbl" x="0" y="40.0">Thu Dec 10</text><rect class="cell h0" x="78" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 18:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,616 IOPS · 18 MB/s"/><rect class="cell h0" x="94" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 18:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,622 IOPS · 18 MB/s"/><rect class="cell h0" x="110" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 19:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,631 IOPS · 18 MB/s"/><rect class="cell h0" x="126" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 19:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,627 IOPS · 18 MB/s"/><rect class="cell h0" x="142" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 20:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,622 IOPS · 18 MB/s"/><rect class="cell h0" x="158" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 20:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,530 IOPS · 17 MB/s"/><rect class="cell h0" x="174" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 21:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,632 IOPS · 18 MB/s"/><rect class="cell h0" x="190" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 21:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,625 IOPS · 18 MB/s"/><rect class="cell h0" x="206" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 22:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,599 IOPS · 18 MB/s"/><rect class="cell h0" x="222" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 22:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,591 IOPS · 18 MB/s"/><rect class="cell h0" x="238" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 23:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,605 IOPS · 18 MB/s"/><rect class="cell h0" x="254" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 10 23:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,577 IOPS · 18 MB/s"/><rect class="cell h0" x="270" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 00:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,543 IOPS · 17 MB/s"/><rect class="cell h0" x="286" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 00:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,464 IOPS · 17 MB/s"/><rect class="cell h0" x="302" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 01:00
+latency 0.07 ms (read 0.05 ms, write 0.13 ms)
+3,118 IOPS · 15 MB/s"/><rect class="cell h0" x="318" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 01:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,527 IOPS · 17 MB/s"/><rect class="cell h0" x="334" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 02:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,555 IOPS · 17 MB/s"/><rect class="cell h0" x="350" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 02:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,548 IOPS · 17 MB/s"/><rect class="cell h0" x="366" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 03:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,592 IOPS · 18 MB/s"/><rect class="cell h0" x="382" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 03:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,583 IOPS · 18 MB/s"/><rect class="cell h0" x="398" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 04:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,594 IOPS · 18 MB/s"/><rect class="cell h0" x="414" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 04:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,493 IOPS · 17 MB/s"/><rect class="cell h0" x="430" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 05:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,546 IOPS · 17 MB/s"/><rect class="cell h0" x="446" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 05:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,547 IOPS · 17 MB/s"/><rect class="cell h0" x="462" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 06:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,517 IOPS · 17 MB/s"/><rect class="cell h0" x="478" y="26" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 06:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,530 IOPS · 17 MB/s"/><text class="lbl" x="0" y="60.0">Fri Dec 11</text><rect class="cell h0" x="78" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 18:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,611 IOPS · 18 MB/s"/><rect class="cell h0" x="94" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 18:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,597 IOPS · 18 MB/s"/><rect class="cell h0" x="110" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 19:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,614 IOPS · 18 MB/s"/><rect class="cell h0" x="126" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 19:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,599 IOPS · 18 MB/s"/><rect class="cell h0" x="142" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 20:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,573 IOPS · 17 MB/s"/><rect class="cell h0" x="158" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 20:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,474 IOPS · 17 MB/s"/><rect class="cell h0" x="174" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 21:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,593 IOPS · 18 MB/s"/><rect class="cell h0" x="190" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 21:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,618 IOPS · 18 MB/s"/><rect class="cell h0" x="206" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 22:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,561 IOPS · 18 MB/s"/><rect class="cell h0" x="222" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 22:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,544 IOPS · 17 MB/s"/><rect class="cell h0" x="238" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 23:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,561 IOPS · 18 MB/s"/><rect class="cell h0" x="254" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Fri Dec 11 23:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,542 IOPS · 17 MB/s"/><rect class="cell h0" x="270" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 00:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,530 IOPS · 17 MB/s"/><rect class="cell h0" x="286" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 00:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,578 IOPS · 18 MB/s"/><rect class="cell h0" x="302" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 01:00
+latency 0.07 ms (read 0.05 ms, write 0.13 ms)
+3,394 IOPS · 17 MB/s"/><rect class="cell h0" x="318" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 01:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,589 IOPS · 18 MB/s"/><rect class="cell h0" x="334" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 02:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,587 IOPS · 18 MB/s"/><rect class="cell h0" x="350" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 02:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,493 IOPS · 17 MB/s"/><rect class="cell h0" x="366" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 03:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,573 IOPS · 18 MB/s"/><rect class="cell h0" x="382" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 03:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,588 IOPS · 18 MB/s"/><rect class="cell h0" x="398" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 04:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,560 IOPS · 17 MB/s"/><rect class="cell h0" x="414" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 04:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,505 IOPS · 17 MB/s"/><rect class="cell h0" x="430" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 05:00
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,550 IOPS · 17 MB/s"/><rect class="cell h0" x="446" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 05:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,558 IOPS · 18 MB/s"/><rect class="cell h0" x="462" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 06:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,527 IOPS · 17 MB/s"/><rect class="cell h0" x="478" y="46" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 06:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,544 IOPS · 17 MB/s"/><text class="lbl" x="0" y="80.0">Sat Dec 12</text><rect class="cell h0" x="78" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 18:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,601 IOPS · 18 MB/s"/><rect class="cell h0" x="94" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 18:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,559 IOPS · 18 MB/s"/><rect class="cell h0" x="110" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 19:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,560 IOPS · 18 MB/s"/><rect class="cell h0" x="126" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 19:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,570 IOPS · 18 MB/s"/><rect class="cell h0" x="142" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 20:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,550 IOPS · 18 MB/s"/><rect class="cell h0" x="158" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 20:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,479 IOPS · 17 MB/s"/><rect class="cell h0" x="174" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 21:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,529 IOPS · 17 MB/s"/><rect class="cell h0" x="190" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 21:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,538 IOPS · 18 MB/s"/><rect class="cell h0" x="206" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 22:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,512 IOPS · 17 MB/s"/><rect class="cell h0" x="222" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 22:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,543 IOPS · 17 MB/s"/><rect class="cell h0" x="238" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 23:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,502 IOPS · 17 MB/s"/><rect class="cell h0" x="254" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sat Dec 12 23:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,536 IOPS · 17 MB/s"/><rect class="cell h0" x="270" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 00:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,538 IOPS · 17 MB/s"/><rect class="cell h0" x="286" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 00:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,647 IOPS · 18 MB/s"/><rect class="cell h0" x="302" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 01:00
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,450 IOPS · 17 MB/s"/><rect class="cell h0" x="318" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 01:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,516 IOPS · 17 MB/s"/><rect class="cell h0" x="334" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 02:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,533 IOPS · 17 MB/s"/><rect class="cell h0" x="350" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 02:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,463 IOPS · 17 MB/s"/><rect class="cell h0" x="366" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 03:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,530 IOPS · 17 MB/s"/><rect class="cell h0" x="382" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 03:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,531 IOPS · 17 MB/s"/><rect class="cell h0" x="398" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 04:00
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,525 IOPS · 17 MB/s"/><rect class="cell h0" x="414" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 04:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,525 IOPS · 17 MB/s"/><rect class="cell h0" x="430" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 05:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,562 IOPS · 17 MB/s"/><rect class="cell h0" x="446" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 05:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,579 IOPS · 18 MB/s"/><rect class="cell h0" x="462" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 06:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,489 IOPS · 17 MB/s"/><rect class="cell h0" x="478" y="66" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 06:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,586 IOPS · 18 MB/s"/><text class="lbl" x="0" y="100.0">Sun Dec 13</text><rect class="cell h0" x="78" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 18:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,544 IOPS · 17 MB/s"/><rect class="cell h0" x="94" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 18:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,558 IOPS · 18 MB/s"/><rect class="cell h0" x="110" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 19:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,572 IOPS · 18 MB/s"/><rect class="cell h0" x="126" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 19:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,557 IOPS · 17 MB/s"/><rect class="cell h0" x="142" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 20:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,583 IOPS · 18 MB/s"/><rect class="cell h0" x="158" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 20:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,516 IOPS · 17 MB/s"/><rect class="cell h0" x="174" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 21:00
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,553 IOPS · 17 MB/s"/><rect class="cell h0" x="190" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 21:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,554 IOPS · 18 MB/s"/><rect class="cell h0" x="206" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 22:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,534 IOPS · 17 MB/s"/><rect class="cell h0" x="222" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 22:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,552 IOPS · 17 MB/s"/><rect class="cell h0" x="238" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 23:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,527 IOPS · 17 MB/s"/><rect class="cell h0" x="254" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Sun Dec 13 23:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,536 IOPS · 18 MB/s"/><rect class="cell h0" x="270" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 00:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,532 IOPS · 17 MB/s"/><rect class="cell h0" x="286" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 00:30
+latency 0.07 ms (read 0.05 ms, write 0.11 ms)
+3,519 IOPS · 17 MB/s"/><rect class="cell h0" x="302" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 01:00
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,281 IOPS · 16 MB/s"/><rect class="cell h0" x="318" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 01:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,521 IOPS · 17 MB/s"/><rect class="cell h0" x="334" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 02:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,527 IOPS · 17 MB/s"/><rect class="cell h0" x="350" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 02:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,499 IOPS · 17 MB/s"/><rect class="cell h0" x="366" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 03:00
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,536 IOPS · 17 MB/s"/><rect class="cell h0" x="382" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 03:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,557 IOPS · 17 MB/s"/><rect class="cell h0" x="398" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 04:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,557 IOPS · 17 MB/s"/><rect class="cell h0" x="414" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 04:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,524 IOPS · 17 MB/s"/><rect class="cell h0" x="430" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 05:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,595 IOPS · 18 MB/s"/><rect class="cell h0" x="446" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 05:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,607 IOPS · 18 MB/s"/><rect class="cell h0" x="462" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 06:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,547 IOPS · 17 MB/s"/><rect class="cell h0" x="478" y="86" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 06:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,587 IOPS · 17 MB/s"/><text class="lbl" x="0" y="120.0">Mon Dec 14</text><rect class="cell h0" x="78" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 18:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,514 IOPS · 17 MB/s"/><rect class="cell h0" x="94" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 18:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,540 IOPS · 18 MB/s"/><rect class="cell h0" x="110" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 19:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,540 IOPS · 18 MB/s"/><rect class="cell h0" x="126" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 19:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,524 IOPS · 17 MB/s"/><rect class="cell h0" x="142" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 20:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,517 IOPS · 17 MB/s"/><rect class="cell h0" x="158" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 20:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,397 IOPS · 17 MB/s"/><rect class="cell h0" x="174" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 21:00
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,489 IOPS · 17 MB/s"/><rect class="cell h0" x="190" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 21:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,518 IOPS · 17 MB/s"/><rect class="cell h0" x="206" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 22:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,487 IOPS · 17 MB/s"/><rect class="cell h0" x="222" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 22:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,495 IOPS · 17 MB/s"/><rect class="cell h0" x="238" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 23:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,495 IOPS · 17 MB/s"/><rect class="cell h0" x="254" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Mon Dec 14 23:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,502 IOPS · 17 MB/s"/><rect class="cell h0" x="270" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 00:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,508 IOPS · 17 MB/s"/><rect class="cell h0" x="286" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 00:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,536 IOPS · 17 MB/s"/><rect class="cell h0" x="302" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 01:00
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,306 IOPS · 16 MB/s"/><rect class="cell h0" x="318" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 01:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,550 IOPS · 18 MB/s"/><rect class="cell h0" x="334" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 02:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,547 IOPS · 17 MB/s"/><rect class="cell h0" x="350" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 02:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,500 IOPS · 17 MB/s"/><rect class="cell h0" x="366" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 03:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,553 IOPS · 17 MB/s"/><rect class="cell h0" x="382" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 03:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,594 IOPS · 18 MB/s"/><rect class="cell h0" x="398" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 04:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,579 IOPS · 18 MB/s"/><rect class="cell h0" x="414" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 04:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,504 IOPS · 17 MB/s"/><rect class="cell h0" x="430" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 05:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,556 IOPS · 18 MB/s"/><rect class="cell h0" x="446" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 05:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,548 IOPS · 17 MB/s"/><rect class="cell h0" x="462" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 06:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,429 IOPS · 17 MB/s"/><rect class="cell h0" x="478" y="106" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 06:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,553 IOPS · 17 MB/s"/><text class="lbl" x="0" y="140.0">Tue Dec 15</text><rect class="cell h0" x="78" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 18:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,500 IOPS · 17 MB/s"/><rect class="cell h0" x="94" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 18:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,487 IOPS · 17 MB/s"/><rect class="cell h0" x="110" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 19:00
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,502 IOPS · 17 MB/s"/><rect class="cell h0" x="126" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 19:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,535 IOPS · 17 MB/s"/><rect class="cell h0" x="142" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 20:00
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,470 IOPS · 17 MB/s"/><rect class="cell h0" x="158" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 20:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,504 IOPS · 17 MB/s"/><rect class="cell h0" x="174" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 21:00
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,499 IOPS · 17 MB/s"/><rect class="cell h0" x="190" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 21:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,508 IOPS · 17 MB/s"/><rect class="cell h0" x="206" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 22:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,544 IOPS · 18 MB/s"/><rect class="cell h0" x="222" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 22:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,551 IOPS · 18 MB/s"/><rect class="cell h0" x="238" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 23:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,541 IOPS · 17 MB/s"/><rect class="cell h0" x="254" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Tue Dec 15 23:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,548 IOPS · 18 MB/s"/><rect class="cell h0" x="270" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 00:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,579 IOPS · 18 MB/s"/><rect class="cell h0" x="286" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 00:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,644 IOPS · 18 MB/s"/><rect class="cell h0" x="302" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 01:00
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,449 IOPS · 17 MB/s"/><rect class="cell h0" x="318" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 01:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,596 IOPS · 18 MB/s"/><rect class="cell h0" x="334" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 02:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,568 IOPS · 18 MB/s"/><rect class="cell h0" x="350" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 02:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,509 IOPS · 17 MB/s"/><rect class="cell h0" x="366" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 03:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,526 IOPS · 17 MB/s"/><rect class="cell h0" x="382" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 03:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,580 IOPS · 18 MB/s"/><rect class="cell h0" x="398" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 04:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,589 IOPS · 18 MB/s"/><rect class="cell h0" x="414" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 04:30
+latency 0.07 ms (read 0.05 ms, write 0.11 ms)
+3,469 IOPS · 17 MB/s"/><rect class="cell h0" x="430" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 05:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,520 IOPS · 17 MB/s"/><rect class="cell h0" x="446" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 05:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,516 IOPS · 17 MB/s"/><rect class="cell h0" x="462" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 06:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,464 IOPS · 17 MB/s"/><rect class="cell h0" x="478" y="126" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 06:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,557 IOPS · 17 MB/s"/><text class="lbl-b" x="0" y="160.0">Wed Dec 16</text><rect class="cell h0" x="78" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 18:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,614 IOPS · 18 MB/s"/><rect class="cell h0" x="94" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 18:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,588 IOPS · 18 MB/s"/><rect class="cell h0" x="110" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 19:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,612 IOPS · 18 MB/s"/><rect class="cell h0" x="126" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 19:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,631 IOPS · 18 MB/s"/><rect class="cell h0" x="142" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 20:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,626 IOPS · 18 MB/s"/><rect class="cell h0" x="158" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 20:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,572 IOPS · 17 MB/s"/><rect class="cell h0" x="174" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 21:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,589 IOPS · 18 MB/s"/><rect class="cell h0" x="190" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 21:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,616 IOPS · 18 MB/s"/><rect class="cell h0" x="206" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 22:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,583 IOPS · 18 MB/s"/><rect class="cell h0" x="222" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 22:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,603 IOPS · 18 MB/s"/><rect class="cell h0" x="238" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 23:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,629 IOPS · 18 MB/s"/><rect class="cell h0" x="254" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Wed Dec 16 23:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,646 IOPS · 18 MB/s"/><rect class="cell h0" x="270" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 00:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,616 IOPS · 18 MB/s"/><rect class="cell h0" x="286" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 00:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,579 IOPS · 17 MB/s"/><rect class="cell h0" x="302" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 01:00
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,460 IOPS · 17 MB/s"/><rect class="cell h0" x="318" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 01:30
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,612 IOPS · 18 MB/s"/><rect class="cell h0" x="334" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 02:00
+latency 0.06 ms (read 0.04 ms, write 0.10 ms)
+3,604 IOPS · 18 MB/s"/><rect class="cell h0" x="350" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 02:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,582 IOPS · 18 MB/s"/><rect class="cell h0" x="366" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 03:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,542 IOPS · 17 MB/s"/><rect class="cell h0" x="382" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 03:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,551 IOPS · 17 MB/s"/><rect class="cell h0" x="398" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 04:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,552 IOPS · 17 MB/s"/><rect class="cell h0" x="414" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 04:30
+latency 0.07 ms (read 0.05 ms, write 0.12 ms)
+3,469 IOPS · 17 MB/s"/><rect class="cell h0" x="430" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 05:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,550 IOPS · 18 MB/s"/><rect class="cell h0" x="446" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 05:30
+latency 0.06 ms (read 0.05 ms, write 0.11 ms)
+3,535 IOPS · 17 MB/s"/><rect class="cell h0" x="462" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 06:00
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,548 IOPS · 18 MB/s"/><rect class="cell h0" x="478" y="146" width="14" height="18" rx="2" data-tip="lab-fa-01  Thu Dec 17 06:30
+latency 0.06 ms (read 0.04 ms, write 0.11 ms)
+3,550 IOPS · 17 MB/s"/></svg></div><details><summary>Show as table</summary><div class='scroll'><table><tr><th></th><th>18:00</th><th>18:30</th><th>19:00</th><th>19:30</th><th>20:00</th><th>20:30</th><th>21:00</th><th>21:30</th><th>22:00</th><th>22:30</th><th>23:00</th><th>23:30</th><th>00:00</th><th>00:30</th><th>01:00</th><th>01:30</th><th>02:00</th><th>02:30</th><th>03:00</th><th>03:30</th><th>04:00</th><th>04:30</th><th>05:00</th><th>05:30</th><th>06:00</th><th>06:30</th></tr><tr><th>Thu Dec 10</th><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td></tr><tr><th>Fri Dec 11</th><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td></tr><tr><th>Sat Dec 12</th><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td></tr><tr><th>Sun Dec 13</th><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td></tr><tr><th>Mon Dec 14</th><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td></tr><tr><th>Tue Dec 15</th><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td></tr><tr><th>Wed Dec 16</th><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.07</td><td>0.06</td><td>0.06</td><td>0.06</td><td>0.06</td></tr></table></div></details></div><div><h3>lab-fa-02</h3><div class="scroll"><svg viewBox="0 0 498 170" style="max-width:498px;min-width:498px" role="img" aria-label="heat map"><text x="78.0" y="12">18:00</text><text x="142.0" y="12">20:00</text><text x="206.0" y="12">22:00</text><text x="270.0" y="12">00:00</text><text x="334.0" y="12">02:00</text><text x="398.0" y="12">04:00</text><text x="462.0" y="12">06:00</text><rect class="win" x="206" y="17" width="190" height="4" rx="2" data-tip="nightly backups: 22:00 to 04:00"/><text class="lbl" x="0" y="40.0">Thu Dec 10</text><rect class="cell h0" x="78" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 18:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="94" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 18:30
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="110" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 19:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="126" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 19:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="142" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 20:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="158" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 20:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="174" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 21:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="190" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 21:30
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="206" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 22:00
+latency 0.13 ms (read 0.08 ms, write 0.30 ms)
+381 IOPS · 2 MB/s"/><rect class="cell h0" x="222" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 22:30
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="238" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 23:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="254" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 10 23:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="270" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 00:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="286" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 00:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="302" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 01:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="318" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 01:30
+latency 0.07 ms (read 0.06 ms, write 0.29 ms)
+54 IOPS · 650 KB/s"/><rect class="cell h0" x="334" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 02:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="350" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 02:30
+latency 0.13 ms (read 0.08 ms, write 0.30 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="366" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 03:00
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="382" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 03:30
+latency 0.11 ms (read 0.07 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="398" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 04:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="414" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 04:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="430" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 05:00
+latency 0.10 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="446" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 05:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="462" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 06:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="478" y="26" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 06:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><text class="lbl" x="0" y="60.0">Fri Dec 11</text><rect class="cell h0" x="78" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 18:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="94" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 18:30
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="110" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 19:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="126" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 19:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="142" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 20:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+389 IOPS · 2 MB/s"/><rect class="cell h0" x="158" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 20:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="174" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 21:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="190" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 21:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+383 IOPS · 2 MB/s"/><rect class="cell h0" x="206" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 22:00
+latency 0.12 ms (read 0.07 ms, write 0.28 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="222" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 22:30
+latency 0.11 ms (read 0.07 ms, write 0.27 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="238" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 23:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="254" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Fri Dec 11 23:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="270" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 00:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="286" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 00:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="302" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 01:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="318" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 01:30
+latency 0.10 ms (read 0.06 ms, write 0.26 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="334" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 02:00
+latency 0.11 ms (read 0.07 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="350" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 02:30
+latency 0.13 ms (read 0.07 ms, write 0.30 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="366" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 03:00
+latency 0.12 ms (read 0.07 ms, write 0.28 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="382" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 03:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="398" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 04:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="414" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 04:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="430" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 05:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="446" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 05:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="462" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 06:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="478" y="46" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 06:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+383 IOPS · 2 MB/s"/><text class="lbl" x="0" y="80.0">Sat Dec 12</text><rect class="cell h0" x="78" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 18:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="94" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 18:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="110" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 19:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="126" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 19:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="142" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 20:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="158" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 20:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="174" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 21:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="190" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 21:30
+latency 0.12 ms (read 0.08 ms, write 0.28 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="206" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 22:00
+latency 0.11 ms (read 0.07 ms, write 0.27 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="222" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 22:30
+latency 0.10 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="238" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 23:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="254" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sat Dec 12 23:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="270" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 00:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="286" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 00:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="302" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 01:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell idle" x="318" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 01:30
+latency 0.07 ms (read 0.07 ms, write 0.00 ms)
+46 IOPS · 609 KB/s
+idle"/><rect class="cell h0" x="334" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 02:00
+latency 0.13 ms (read 0.07 ms, write 0.31 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="350" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 02:30
+latency 0.12 ms (read 0.07 ms, write 0.29 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="366" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 03:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="382" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 03:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="398" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 04:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="414" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 04:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="430" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 05:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="446" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 05:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="462" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 06:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="478" y="66" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 06:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+383 IOPS · 2 MB/s"/><text class="lbl" x="0" y="100.0">Sun Dec 13</text><rect class="cell h0" x="78" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 18:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="94" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 18:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="110" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 19:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="126" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 19:30
+latency 0.10 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="142" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 20:00
+latency 0.10 ms (read 0.06 ms, write 0.26 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="158" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 20:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="174" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 21:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="190" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 21:30
+latency 0.13 ms (read 0.08 ms, write 0.29 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="206" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 22:00
+latency 0.12 ms (read 0.07 ms, write 0.28 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="222" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 22:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+387 IOPS · 2 MB/s"/><rect class="cell h0" x="238" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 23:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="254" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Sun Dec 13 23:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="270" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 00:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="286" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 00:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="302" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 01:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell idle" x="318" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 01:30
+latency 0.07 ms (read 0.07 ms, write 0.00 ms)
+44 IOPS · 477 KB/s
+idle"/><rect class="cell h0" x="334" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 02:00
+latency 0.13 ms (read 0.07 ms, write 0.31 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="350" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 02:30
+latency 0.12 ms (read 0.07 ms, write 0.28 ms)
+387 IOPS · 2 MB/s"/><rect class="cell h0" x="366" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 03:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="382" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 03:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="398" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 04:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="414" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 04:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="430" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 05:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="446" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 05:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="462" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 06:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="478" y="86" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 06:30
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+383 IOPS · 2 MB/s"/><text class="lbl" x="0" y="120.0">Mon Dec 14</text><rect class="cell h0" x="78" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 18:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="94" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 18:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="110" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 19:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="126" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 19:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="142" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 20:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="158" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 20:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="174" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 21:00
+latency 0.13 ms (read 0.08 ms, write 0.30 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="190" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 21:30
+latency 0.12 ms (read 0.07 ms, write 0.29 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="206" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 22:00
+latency 0.12 ms (read 0.07 ms, write 0.29 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="222" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 22:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="238" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 23:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="254" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Mon Dec 14 23:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="270" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 00:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="286" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 00:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="302" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 01:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell idle" x="318" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 01:30
+latency 0.07 ms (read 0.07 ms, write 0.00 ms)
+43 IOPS · 440 KB/s
+idle"/><rect class="cell h0" x="334" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 02:00
+latency 0.12 ms (read 0.07 ms, write 0.28 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="350" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 02:30
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="366" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 03:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="382" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 03:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="398" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 04:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="414" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 04:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="430" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 05:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="446" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 05:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="462" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 06:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="478" y="106" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 06:30
+latency 0.11 ms (read 0.06 ms, write 0.24 ms)
+383 IOPS · 2 MB/s"/><text class="lbl" x="0" y="140.0">Tue Dec 15</text><rect class="cell h0" x="78" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 18:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="94" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 18:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="110" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 19:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="126" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 19:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="142" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 20:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="158" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 20:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="174" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 21:00
+latency 0.13 ms (read 0.08 ms, write 0.30 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="190" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 21:30
+latency 0.12 ms (read 0.07 ms, write 0.29 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="206" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 22:00
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="222" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 22:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="238" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 23:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="254" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Tue Dec 15 23:30
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="270" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 00:00
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="286" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 00:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="302" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 01:00
+latency 0.11 ms (read 0.07 ms, write 0.24 ms)
+384 IOPS · 2 MB/s"/><rect class="cell idle" x="318" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 01:30
+latency 0.07 ms (read 0.07 ms, write 0.00 ms)
+38 IOPS · 125 KB/s
+idle"/><rect class="cell h0" x="334" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 02:00
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="350" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 02:30
+latency 0.12 ms (read 0.07 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="366" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 03:00
+latency 0.11 ms (read 0.07 ms, write 0.24 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="382" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 03:30
+latency 0.11 ms (read 0.07 ms, write 0.24 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="398" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 04:00
+latency 0.11 ms (read 0.06 ms, write 0.24 ms)
+383 IOPS · 2 MB/s"/><rect class="cell h0" x="414" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 04:30
+latency 0.10 ms (read 0.06 ms, write 0.24 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="430" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 05:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="446" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 05:30
+latency 0.10 ms (read 0.06 ms, write 0.24 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="462" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 06:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="478" y="126" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 06:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><text class="lbl-b" x="0" y="160.0">Wed Dec 16</text><rect class="cell h0" x="78" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 18:00
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="94" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 18:30
+latency 0.11 ms (read 0.06 ms, write 0.27 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="110" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 19:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="126" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 19:30
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="142" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 20:00
+latency 0.11 ms (read 0.06 ms, write 0.26 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="158" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 20:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="174" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 21:00
+latency 0.13 ms (read 0.08 ms, write 0.30 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="190" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 21:30
+latency 0.12 ms (read 0.07 ms, write 0.28 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="206" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 22:00
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="222" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 22:30
+latency 0.11 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="238" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 23:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="254" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Wed Dec 16 23:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="270" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 00:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="286" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 00:30
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="302" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 01:00
+latency 0.11 ms (read 0.07 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="318" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 01:30
+latency 0.13 ms (read 0.08 ms, write 0.30 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="334" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 02:00
+latency 0.12 ms (read 0.07 ms, write 0.27 ms)
+386 IOPS · 2 MB/s"/><rect class="cell h0" x="350" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 02:30
+latency 0.11 ms (read 0.07 ms, write 0.27 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="366" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 03:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="382" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 03:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="398" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 04:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="414" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 04:30
+latency 0.10 ms (read 0.06 ms, write 0.23 ms)
+384 IOPS · 2 MB/s"/><rect class="cell h0" x="430" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 05:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="446" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 05:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="462" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 06:00
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/><rect class="cell h0" x="478" y="146" width="14" height="18" rx="2" data-tip="lab-fa-02  Thu Dec 17 06:30
+latency 0.10 ms (read 0.06 ms, write 0.25 ms)
+385 IOPS · 2 MB/s"/></svg></div><details><summary>Show as table</summary><div class='scroll'><table><tr><th></th><th>18:00</th><th>18:30</th><th>19:00</th><th>19:30</th><th>20:00</th><th>20:30</th><th>21:00</th><th>21:30</th><th>22:00</th><th>22:30</th><th>23:00</th><th>23:30</th><th>00:00</th><th>00:30</th><th>01:00</th><th>01:30</th><th>02:00</th><th>02:30</th><th>03:00</th><th>03:30</th><th>04:00</th><th>04:30</th><th>05:00</th><th>05:30</th><th>06:00</th><th>06:30</th></tr><tr><th>Thu Dec 10</th><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.13</td><td>0.12</td><td>0.11</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.07</td><td>0.10</td><td>0.13</td><td>0.12</td><td>0.11</td><td>0.10</td><td>0.11</td><td>0.10</td><td>0.11</td><td>0.11</td><td>0.11</td></tr><tr><th>Fri Dec 11</th><td>0.11</td><td>0.11</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.12</td><td>0.11</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.11</td><td>0.13</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td></tr><tr><th>Sat Dec 12</th><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.12</td><td>0.11</td><td>0.10</td><td>0.10</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>idle</td><td>0.13</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td></tr><tr><th>Sun Dec 13</th><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.11</td><td>0.11</td><td>0.13</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>idle</td><td>0.13</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td></tr><tr><th>Mon Dec 14</th><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.13</td><td>0.12</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>idle</td><td>0.12</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td></tr><tr><th>Tue Dec 15</th><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.13</td><td>0.12</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>idle</td><td>0.12</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td></tr><tr><th>Wed Dec 16</th><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.13</td><td>0.12</td><td>0.12</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.11</td><td>0.13</td><td>0.12</td><td>0.11</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td><td>0.10</td></tr></table></div></details></div></div><div class='legend'><span class='ramp' aria-label='color scale'><span><b style='background:var(--h0)'></b>&lt;0.25</span><span><b style='background:var(--h1)'></b>0.25</span><span><b style='background:var(--h2)'></b>0.5</span><span><b style='background:var(--h3)'></b>1</span><span><b style='background:var(--h4)'></b>2</span><span><b style='background:var(--h5)'></b>5</span><span><b style='background:var(--h6)'></b>10+</span></span><span>ms, IOPS-weighted read and write latency</span><span><span class='sw idle'></span>idle</span><span><span class='sw flagged'></span>flagged spike</span></div><div class='meta' style='margin-top:6px'>Idle all week: lab-fa-03, lab-fa-04</div></div><div class='grid2' style='margin-bottom:16px'><div class='card'><div class='card-head'><h2>Host paths across the fleet</h2><span class='meta'>28 at risk · 3 redundant everywhere</span></div><div class='sub'>Connected hosts that an array doesn't see on both controllers, every array in one grid. These are the hosts that drop during a controller reboot or a non-disruptive upgrade.</div><div class='scroll'><table><tr><th>Host</th><th>lab-fa-01</th><th>lab-fa-02</th><th>lab-fa-03</th><th>lab-fa-04</th></tr><tr><td>hv-node-02</td><td data-tip='hv-node-02 on lab-fa-01
+Single Controller · 3 volume(s)
+host group hyperv-ac'><span class='st critical'><i aria-hidden='true'>✕</i>One controller</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>hv-nest-1</td><td data-tip='hv-nest-1 on lab-fa-01
+Uneven · 1 volume(s)
+host group nest-ac'><span class='st warning'><i aria-hidden='true'>≈</i>Uneven</span></td><td data-tip='hv-nest-1 on lab-fa-02
+Redundant · 3 volume(s)
+host group nest-ac'><span class='st good'><i aria-hidden='true'>✓</i>Redundant</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>hv-nest-2</td><td data-tip='hv-nest-2 on lab-fa-01
+Redundant · 1 volume(s)
+host group nest-ac'><span class='st good'><i aria-hidden='true'>✓</i>Redundant</span></td><td data-tip='hv-nest-2 on lab-fa-02
+Uneven · 3 volume(s)
+host group nest-ac'><span class='st warning'><i aria-hidden='true'>≈</i>Uneven</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>jumpbox-01</td><td data-tip='jumpbox-01 on lab-fa-01
+Uneven · 1 volume(s)'><span class='st warning'><i aria-hidden='true'>≈</i>Uneven</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>jumpbox-02</td><td><span class='st none'>·</span></td><td data-tip='jumpbox-02 on lab-fa-02
+Uneven · 1 volume(s)'><span class='st warning'><i aria-hidden='true'>≈</i>Uneven</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>veeam-proxy-01</td><td data-tip='veeam-proxy-01 on lab-fa-01
+None · 5 volume(s)'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td data-tip='veeam-proxy-01 on lab-fa-02
+None · 2 volume(s)'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td data-tip='veeam-proxy-01 on lab-fa-03
+None · 1781 volume(s)'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td><span class='st none'>·</span></td></tr><tr><td>esx-09</td><td data-tip='esx-09 on lab-fa-01
+None · 13 volume(s)
+host group esx-cl01'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td data-tip='esx-09 on lab-fa-02
+None · 4 volume(s)
+host group esx-cl02'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>esx-11</td><td data-tip='esx-11 on lab-fa-01
+None · 37 volume(s)
+host group esx-cl01'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td data-tip='esx-11 on lab-fa-02
+None · 2 volume(s)
+host group esx-cl02'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>esx-13</td><td data-tip='esx-13 on lab-fa-01
+None · 14 volume(s)
+host group esx-cl01'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td data-tip='esx-13 on lab-fa-02
+None · 2 volume(s)
+host group esx-cl02'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>esx-15</td><td data-tip='esx-15 on lab-fa-01
+None · 28 volume(s)
+host group esx-cl01'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td data-tip='esx-15 on lab-fa-02
+None · 2 volume(s)
+host group esx-cl02'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>exchange-01</td><td data-tip='exchange-01 on lab-fa-01
+None · 2 volume(s)'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td data-tip='exchange-01 on lab-fa-02
+None · 1 volume(s)'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td></tr><tr><td>hv-01</td><td data-tip='hv-01 on lab-fa-01
+None · 19 volume(s)
+host group hyperv-cl01'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td><td><span class='st none'>·</span></td><td><span class='st none'>·</span></td><td data-tip='hv-01 on lab-fa-04
+None · 4 volume(s)
+host group hyperv-cl03'><span class='st critical'><i aria-hidden='true'>✕</i>No paths</span></td></tr></table></div><div class='meta' style='margin-top:6px'>Showing 12 of 28 hosts without redundant paths.</div><div class='legend'><span class='st good'><i aria-hidden='true'>✓</i>Redundant: same paths to both controllers</span><span class='st warning'><i aria-hidden='true'>≈</i>Uneven: more paths to one controller</span><span class='st critical'><i aria-hidden='true'>✕</i>One controller, or no live paths (host may be off)</span><span>· not connected</span></div></div><div class='card'><div class='card-head'><h2>Capacity</h2><span class=meta>4 found</span></div><div class='sub'>Used space against usable capacity. Flags arrays above 80%.</div><div class='scroll'><table><tr><th>Array</th><th>Usable</th><th>Used</th><th>Used %</th><th>Data reduction</th></tr><tr><td>lab-fa-01</td><td>5.6 TiB</td><td>2.1 TiB</td><td><div class='meter' data-tip='36.8% used'><div class='track'><div class='fill' style='width:36.8%'></div></div><span>37%</span></div></td><td>9.1:1</td></tr><tr><td>lab-fa-02</td><td>5.6 TiB</td><td>833.8 GiB</td><td><div class='meter' data-tip='14.6% used'><div class='track'><div class='fill' style='width:14.6%'></div></div><span>15%</span></div></td><td>8.0:1</td></tr><tr><td>lab-fa-03</td><td>104.3 TiB</td><td>25.9 TiB</td><td><div class='meter' data-tip='24.8% used'><div class='track'><div class='fill' style='width:24.8%'></div></div><span>25%</span></div></td><td>3.5:1</td></tr><tr><td>lab-fa-04</td><td>153.5 TiB</td><td>2.2 TiB</td><td><div class='meter' data-tip='1.4% used'><div class='track'><div class='fill' style='width:1.4%'></div></div><span>1%</span></div></td><td>2.2:1</td></tr></table></div></div><div class='card'><div class='card-head'><h2>Volumes with no host connection</h2><span class=meta>3 found</span></div><div class='sub'>Possible decommission candidates. Check I/O history and owners before deleting anything.</div><div class='scroll'><table><tr><th>Array</th><th>Volume</th><th>Provisioned</th><th>Physical used</th><th>Created</th></tr><tr><td>lab-fa-01</td><td>pod3::hv-vol-01</td><td>14.0 TiB</td><td>5.9 GiB</td><td>2023-06-20</td></tr><tr><td>lab-fa-01</td><td>vvol-sqlvm2-vg/Data-01</td><td>8.8 TiB</td><td>312.5 MiB</td><td>2021-06-09</td></tr><tr><td>lab-fa-01</td><td>vvol-sqlvm2-vg/Data-02</td><td>6.4 TiB</td><td>45.9 MiB</td><td>2022-03-07</td></tr></table></div></div></div><div class='card'><h2>Open alerts</h2><div class='scroll' style='margin-top:8px'><table><tr><th>Array</th><th>Severity</th><th>Alert</th><th>Open since</th></tr><tr><td>lab-fa-01</td><td><span class='st critical'><i aria-hidden='true'>!</i>critical</span></td><td>(storage:vasa.certs): expiration</td><td>2025-08-09</td></tr><tr><td>lab-fa-01</td><td><span class='st warning'><i aria-hidden='true'>!</i>warning</span></td><td>(hardware:sfp): diagnostics exceed alarm or warning thresholds</td><td>2026-03-20</td></tr><tr><td>lab-fa-02</td><td><span class='st critical'><i aria-hidden='true'>!</i>critical</span></td><td>(storage:vasa.certs): expiration</td><td>2025-08-09</td></tr><tr><td>lab-fa-03</td><td><span class='st warning'><i aria-hidden='true'>!</i>warning</span></td><td>(hardware:ct1.eth10): failure</td><td>2025-06-25</td></tr></table></div></div><div class='note'>Read straight from each array's REST API at 30-minute resolution. Usual level is the median for the same hours over the previous 7 nights. Causes come from fixed rules on the latency breakdown, I/O size, bandwidth, alerts and snapshots: treat them as where to look first, not as a diagnosis. Complements Pure1: compares each night against your own baseline and backup windows, checks host paths on every array at once, runs checks you define, and works where arrays don't phone home. No AI model runs at report time. Community example, not an Everpure product.</div></div>
+<script>
+(function(){
+  var t=document.createElement('div');t.className='tip';document.body.appendChild(t);
+  function show(e){var el=e.target.closest('[data-tip]');if(!el){t.style.display='none';return;}
+    t.textContent=el.getAttribute('data-tip');t.style.display='block';
+    var x=e.clientX+14,y=e.clientY+14,w=t.offsetWidth,h=t.offsetHeight;
+    if(x+w>innerWidth-8)x=e.clientX-w-14; if(y+h>innerHeight-8)y=e.clientY-h-14;
+    t.style.left=x+'px';t.style.top=y+'px';}
+  document.addEventListener('mousemove',show);
+  document.addEventListener('mouseleave',function(){t.style.display='none';});
+})();
+</script>
+</body></html>

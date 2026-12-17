@@ -1,0 +1,24 @@
+# Copyright 2026 Everpure, Inc.
+# SPDX-License-Identifier: Apache-2.0
+# systemd unit for the self-updating latency page.
+# Copy to /etc/systemd/system/, adjust paths and user, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now storage-latency
+[Unit]
+Description=Storage latency page (FlashArray, self-updating)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=storagereports
+# Prefer token_file entries in the config. If you use token_env, set them here
+# or in an EnvironmentFile readable only by this user.
+# EnvironmentFile=/etc/storage-latency/tokens.env
+ExecStart=/usr/bin/python3 /opt/storage/morning_report.py --config /opt/storage/morning_report.json --serve --rolling-hours 24 --every 15
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,118 @@
+{
+  "timezone": "America/Los_Angeles",
+  "night_start": "18:00",
+  "night_end": "07:00",
+  "lookback_days": 7,
+  "resolution_minutes": 30,
+  "thresholds": {
+    "floor_ms": 1.0,
+    "ratio": 2.0,
+    "mad_k": 4,
+    "min_iops": 50
+  },
+  "backup_windows": [
+    {
+      "name": "nightly backups",
+      "start": "22:00",
+      "end": "04:00"
+    }
+  ],
+  "verify_tls": true,
+  "ca_bundle": null,
+  "arrays": [
+    {
+      "name": "array-sdc-01",
+      "host": "array-sdc-01.example.edu",
+      "token_env": "FA_TOKEN_SDC01"
+    },
+    {
+      "name": "array-ldc-01",
+      "host": "array-ldc-01.example.edu",
+      "token_file": "~/.config/morning-report/array-ldc-01.token"
+    }
+  ],
+  "email": {
+    "smtp_host": "smtp.example.edu",
+    "smtp_port": 25,
+    "starttls": false,
+    "from": "storage-reports@example.edu",
+    "to": [
+      "storage-team@example.edu"
+    ]
+  },
+  "sections": [
+    {
+      "title": "Capacity",
+      "endpoint": "arrays/space",
+      "description": "Used space against usable capacity. Flags arrays above 80%.",
+      "columns": [
+        {
+          "field": "capacity",
+          "label": "Usable",
+          "format": "bytes"
+        },
+        {
+          "field": "space.total_physical",
+          "label": "Used",
+          "format": "bytes"
+        },
+        {
+          "field": "space.total_physical",
+          "of": "capacity",
+          "label": "Used %",
+          "format": "pct",
+          "warn": {
+            "above": 80
+          },
+          "bar": true
+        },
+        {
+          "field": "space.data_reduction",
+          "label": "Data reduction",
+          "format": "ratio"
+        }
+      ]
+    },
+    {
+      "title": "Volumes with no host connection",
+      "endpoint": "volumes",
+      "description": "Possible decommission candidates. Check I/O history and owners before deleting anything.",
+      "params": {
+        "filter": "connection_count='0' and destroyed='false'",
+        "sort": "provisioned-"
+      },
+      "limit": 5,
+      "empty": "Every volume is connected to a host.",
+      "columns": [
+        {
+          "field": "name",
+          "label": "Volume"
+        },
+        {
+          "field": "provisioned",
+          "label": "Provisioned",
+          "format": "bytes"
+        },
+        {
+          "field": "space.total_physical",
+          "label": "Physical used",
+          "format": "bytes"
+        },
+        {
+          "field": "created",
+          "label": "Created",
+          "format": "date"
+        }
+      ]
+    }
+  ],
+  "host_paths": true,
+  "branding": {
+    "org": "",
+    "title": "",
+    "logo": "",
+    "accent": "",
+    "heat": "",
+    "footer": ""
+  }
+}
